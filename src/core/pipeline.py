@@ -1272,7 +1272,18 @@ class StockAnalysisPipeline:
                 enhanced_context["portfolio_context"] = dict(portfolio_context)
             if isinstance(market_structure_context, dict):
                 enhanced_context["market_structure_context"] = market_structure_context
-            
+            if market == "tw" and not is_index:
+                try:
+                    from os import getenv as _tw_getenv
+                    if _tw_getenv("TW_OFFICIAL_DATA_ENABLED") == "true":
+                        from src.tw_official_data import build_official_context
+                        official = build_official_context(code, daily_market_target_date)
+                        if official:
+                            news_context = (news_context or "") + "\n\n" + official
+                            logger.info("Taiwan official data supplement attached")
+                except Exception:
+                    logger.warning("Taiwan official data supplement unavailable")
+                    
             # Step 7: 调用 AI 分析（传入增强的上下文和新闻）
             (
                 analysis_context_pack_summary,
