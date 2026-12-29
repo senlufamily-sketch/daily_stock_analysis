@@ -67,17 +67,19 @@ class SlackSender:
             是否发送成功
         """
         sanitized_content = strip_hidden_markdown_metadata(content).strip()
-        try:
-            import re
-            from opencc import OpenCC
-            converter = OpenCC("s2twp.json")
-            parts = re.split(r"(https?://[^\s<>)]+)", sanitized_content)
-            sanitized_content = "".join(
-                part if part.startswith(("http://", "https://")) else converter.convert(part)
-                for part in parts
-            )
-        except Exception:
-            logger.warning("OpenCC conversion unavailable; sending original text")
+        import os
+        if os.getenv("SLACK_TRADITIONAL_CHINESE") == "true":
+            try:
+                import re
+                from opencc import OpenCC
+                converter = OpenCC("s2twp.json")
+                parts = re.split(r"(https?://[^\s<>)]+)", sanitized_content)
+                sanitized_content = "".join(
+                    part if part.startswith(("http://", "https://")) else converter.convert(part)
+                    for part in parts
+                )
+            except Exception:
+                logger.warning("OpenCC conversion unavailable; sending original text")
         if not sanitized_content:
             logger.warning("Slack message content is empty, skipping notification")
             return False
